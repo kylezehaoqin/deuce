@@ -15,6 +15,27 @@ models:
       - name: point_key
         description: Surrogate key over (match_id, point_number).
         data_tests: [not_null, unique]
+      - name: match_id
+        description: One charted match. Partition by it for any within-match question.
+      - name: point_number
+        description: >
+          Order of the point within its match: 1, 2, ... n with no gaps (true in
+          all 11,785 matches). Points ARE ordered, so "the next point" or "the
+          previous point" is lead()/lag() over (partition by match_id order by
+          point_number). Only the order of SHOTS inside a point is missing.
+      - name: server_won_point
+        description: >
+          True if the server won the point. The point winner is server_name when
+          true, returner_name when false. To follow one player across points,
+          compare names: the server changes every game.
+      - name: rally_length
+        description: >
+          Shots in the point, serve included (an ace is 1). Agrees exactly with
+          Sackmann's Rally.csv on 90.0% (2020s) / 82.5% (2010s) / 55.2%
+          (pre-2010) of points: state the era. Pre-2010, use rally_bucket, not
+          exact lengths.
+      - name: rally_bucket
+        description: "1-3 | 4-6 | 7-9 | 10+, from rally_length. 'Long rally' has no standard cut: state the one used."
       - name: server_name
         description: >
           Resolved name of the server. NULL for ~200 points whose match row is
@@ -577,6 +598,20 @@ models:
                 expression: "between 0 and 1"
               config:
                 where: "bh_down_the_line_rate is not null"
+      - name: to_opp_backhand_rate
+        description: >
+          Share of directed drives (forehand and backhand) that went to the
+          OPPONENT's backhand wing, with both players' hands applied. Down the
+          middle counts in n but on neither wing. n = drives_wing_directed.
+          Answers "how often does X aim at the backhand"; whether it WINS more
+          points needs shot records (fct_shots). Hand rule from court geometry,
+          not yet checked against an oracle.
+        data_tests:
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "between 0 and 1"
+              config:
+                where: "to_opp_backhand_rate is not null"
       - name: first_serve_t_rate
         description: >
           First serves to the T / first serves with a direction and a court side. Faults included: the direction is where the server aimed. n = deuce_sided + ad_sided.
@@ -624,6 +659,10 @@ models:
         description: >
           Backhand drives with a direction charted. The denominator for every
           backhand direction rate. Do not add it to fh_directed.
+      - name: drives_wing_directed
+        description: >
+          Forehand + backhand drives with a direction, from player-matches with
+          both wings charted. The n for to_opp_backhand_rate only.
       - name: direction_charted_rate
         description: >
           Share of this cell's points with direction charted. A trend in a
@@ -730,6 +769,18 @@ models:
                 expression: "between -1 and 1"
               config:
                 where: "bh_down_the_line_rate_delta is not null"
+      - name: to_opp_backhand_rate
+        description: >
+          Share of directed drives to this opponent's backhand wing, hands
+          applied. n = drives_wing_directed. See mart_player_style.
+      - name: to_opp_backhand_rate_delta
+        description: "to_opp_backhand_rate against this opponent minus the matched baseline."
+        data_tests:
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "between -1 and 1"
+              config:
+                where: "to_opp_backhand_rate_delta is not null"
       - name: first_serve_t_rate_delta
         description: "first_serve_t_rate against this opponent minus the matched baseline."
         data_tests:

@@ -31,7 +31,8 @@ Live sizes:
 | `raw.mcp_stats_rally` | table | 151,226 | 46 MB |
 | `raw.mcp_stats_serve_direction` | table | 70,799 | 38 MB |
 | `raw.mcp_stats_shot_direction` | table | 93,388 | 29 MB |
-| `int_player_match_style` | table | 23,600 | 13 MB |
+| `int_player_match_style` | table | 23,600 | 14 MB |
+| `int_player_hand` | table | 1,739 | 136 kB |
 | `mart_serve_patterns` | table | 29,294 | 6.7 MB |
 | `mart_matchup` | table | 15,558 | 6.2 MB |
 | `dim_charters` | `charter_name` | one volunteer charter, with how much detail they record |
@@ -45,8 +46,10 @@ Live sizes:
 | `raw.ingest_runs` | table | 23 | 32 kB |
 | `stg_*`, `int_point_*` | **views** | — | 0 (virtual) |
 
-`int_player_match_style` is the one intermediate TABLE: two marts read it, and
-its `fct_serves` aggregation is the expensive part of the build.
+`int_player_match_style` and `int_player_hand` are the intermediate TABLES.
+Two marts read the first, and its `fct_serves` aggregation is the expensive part
+of the build. The second holds the D13 majority-vote hand, so `dim_players` and
+`int_player_match_style` read one definition (D15).
 
 **Access.** The agent connects as `deuce_agent` (`sql/005_agent_role.sql`):
 SELECT on the `fct_`/`dim_`/`mart_` tables only (dbt re-grants on every build
@@ -390,13 +393,18 @@ erDiagram
     bigint shots "counts only, no rates"
     bigint fh_directed
     bigint bh_directed
+    bigint drives_to_opp_bh "both hands applied (D15)"
+  }
+  int_player_hand {
+    text player_name PK
+    text hand "majority vote (D13)"
   }
   mart_player_style {
     text player_name PK
     int season PK
     text surface PK
     bigint matches
-    numeric fh_dominance "12 rates, each with its n"
+    numeric fh_dominance "14 rates, each with its n"
     numeric bh_slice_rate
     numeric deuce_serve_entropy
     text dominant_charter
@@ -408,7 +416,7 @@ erDiagram
     bigint baseline_matches
     numeric bh_slice_rate "rate in the pair"
     numeric bh_slice_rate_baseline "surface-matched"
-    numeric bh_slice_rate_delta "x 13 rates"
+    numeric bh_slice_rate_delta "x 14 rates"
     numeric h2h_points_won_rate
   }
   fct_shots {
@@ -426,6 +434,8 @@ erDiagram
   dim_players ||--o{ mart_data_coverage : player
   dim_charters ||--o{ mart_data_coverage : "dominant charter"
   dim_players ||--o{ int_player_match_style : "player / opponent"
+  int_player_hand ||--|| dim_players : hand
+  int_player_hand ||--o{ int_player_match_style : "both hands"
   mart_player_style ||--|{ int_player_match_style : "sums matches"
   mart_matchup ||--|{ int_player_match_style : "sums pair + baseline"
   dim_players ||--o{ mart_matchup : "player AND opponent"
@@ -672,6 +682,7 @@ determine every other column in the table."
 | `fct_points` | `(match_id, point_number)` | one point, both serves as columns |
 | `fct_serves` | `(match_id, point_number, serve_number)` | **one serve, faults included** |
 | `mart_data_coverage` | `(player_name, surface, season, coverage_grain)` | charting coverage for one player cell, at one of four grains |
+| `int_player_hand` | `player_name` | one player's hand, by majority vote |
 | `int_player_match_style` | `(match_id, player_name)` | style counts for one player in one match; no rates |
 | `mart_rally_shape` | `(player_name, surface, shape_grain, rally_bucket)` | win rate in one rally bucket, with the slope |
 | `mart_pressure_index` | `(match_id, point_number)` | one point, with its leverage on the match |

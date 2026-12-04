@@ -53,6 +53,7 @@ unless the source is.
 |---|---|
 | Rally length **pre-2010** | 55.2% agreement. Fine for coarse buckets, not for precise claims |
 | Any **direction rate** | Direction is optional in the spec. Denominator is "shots with a direction charted," not "shots" — and missingness correlates with charter and era, so it is **not random** |
+| **Target wing** (`to_opp_backhand_rate`) | Sackmann's tactical categories mapped to the opponent's wing with both hands (D15). The mapping is court geometry, not oracle-checked: a sum test catches a lost category, not a swap. Answers "how often", not "does it win" |
 | Shot-direction **scope** | Settled: which shots Sackmann counts. Median gap 2/match, 5.7% exact. Good enough to reconcile totals, not to attribute individual shots |
 | Anything from a **thin cell** | `questions.yml` says N<20 is thin. `mart_data_coverage` makes this queryable — 19,569 rows of (player, surface, season) with populated-field rates |
 | **Leverage** (`mart_pressure_index`) | Parametric: a typical server on that tour × surface, points assumed iid. Overstates hold by ≤1.6pp at 0-0 (H12). Says nothing about *this* server. Tiebreak points are NULL — the highest-leverage points are absent |

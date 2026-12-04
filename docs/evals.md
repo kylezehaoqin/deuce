@@ -123,6 +123,14 @@ outage reported separately. 11 of the 15 misses are over-refusal:
   future". The data contains 2026 matches. The prompt must state the data's
   date range (`<data_contract>`).
 
+**2026-11-28 (D15, D16):** the two "description" misses were not the same
+kind. direction-02's refusal was CORRECT -- no column held the target wing.
+After `to_opp_backhand_rate` landed it routed sql in 6 of 8 runs (0 of 8
+before). pressure-02 is answerable from `point_number`, but neither column
+descriptions nor a rule-4 sentence (v5) moved it: 0 of 6. Its reason changed,
+its route did not. Full eval 26, 24: within noise. pressure-01 is flaky
+(2 of 4 alone).
+
 ## 7. Beyond text-to-SQL (D11)
 
 Increment 2.5, in order: a verifier (every number is in the rows, the caveat

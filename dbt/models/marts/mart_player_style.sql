@@ -73,6 +73,7 @@ with counts as (
         sum(bh_directed) as bh_directed, sum(bh_crosscourt) as bh_crosscourt,
         sum(bh_down_middle) as bh_down_middle, sum(bh_down_the_line) as bh_down_the_line,
         sum(bh_inside_out) as bh_inside_out, sum(bh_inside_in) as bh_inside_in,
+        sum(drives_to_opp_bh) as drives_to_opp_bh, sum(drives_wing_directed) as drives_wing_directed,
 
         sum(first_serves) as first_serves, sum(first_serves_in) as first_serves_in,
         sum(first_serves_directed) as first_serves_directed,
@@ -141,6 +142,9 @@ features as (
         -- when one wing has no rows -- 3 cells measured.
         fh_directed,
         bh_directed,
+        -- The n for to_opp_backhand_rate: both wings, summed in
+        -- int_player_match_style only where both are charted.
+        drives_wing_directed,
         first_serves,
         first_serves_directed,
         -- Serves with a direction AND a court side. first_serves_directed also

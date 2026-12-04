@@ -11,11 +11,34 @@ models:
       - dbt_utils.unique_combination_of_columns:
           arguments:
             combination_of_columns: [match_id, player_name]
+      # The three wings partition the directed drives. Catches a dropped or
+      # doubled category; does NOT catch the two four-term sets swapped (both
+      # sum the same). That needs fct_shots: direction code + receiver hand.
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "drives_to_opp_bh + drives_to_opp_fh + drives_to_middle = drives_wing_directed"
+          config:
+            where: "drives_wing_directed is not null"
     columns:
       - name: match_id
         data_tests: [not_null]
       - name: player_name
         data_tests: [not_null]
+      - name: drives_to_opp_bh
+        description: >
+          Directed drives (F and B rows of ShotDirection) that reached the
+          OPPONENT's backhand wing. Same hand: FH inside-out + FH down the line
+          + BH crosscourt + BH inside-in. Opposite hands: FH crosscourt + FH
+          inside-in + BH down the line + BH inside-out. Derived from court
+          geometry, not checked against an oracle yet (fct_shots will be one).
+      - name: drives_to_opp_fh
+        description: The other four categories. See drives_to_opp_bh.
+      - name: drives_to_middle
+        description: FH + BH down the middle. Neither wing, whatever the hands.
+      - name: drives_wing_directed
+        description: >
+          fh_directed + bh_directed, NULL where either is NULL or a hand is
+          unknown, so it is NULL on exactly the rows the three wing counts are.
       - name: opponent_name
         description: >
           The other player in the match. NULL only if the ShotTypes name matches

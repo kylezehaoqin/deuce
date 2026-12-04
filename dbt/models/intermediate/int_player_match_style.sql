@@ -231,6 +231,34 @@ select
     d.bh_directed, d.bh_crosscourt, d.bh_down_middle, d.bh_down_the_line,
     d.bh_inside_out, d.bh_inside_in,
 
+    -- WHICH WING OF THE OPPONENT a drive went to. Sackmann's categories are
+    -- relative to the HITTER's position; the wing depends on both hands. From
+    -- court geometry: when both players use the same hand, inside-out and
+    -- down-the-line forehands and crosscourt and inside-in backhands reach the
+    -- opponent's backhand; with opposite hands the other four do. Down the
+    -- middle is neither. Ignoring hand is off by 3.7-10.6 pp on opposite-hand
+    -- pairs (18.9% of player-matches), so the rule lives here, tested, not in
+    -- agent SQL. NULL when a hand is unknown (0 rows today).
+    ph.hand                                                     as hand,
+    oh.hand                                                     as opponent_hand,
+    case when ph.hand = oh.hand
+         then d.fh_inside_out + d.fh_down_the_line + d.bh_crosscourt + d.bh_inside_in
+         when ph.hand <> oh.hand
+         then d.fh_crosscourt + d.fh_inside_in + d.bh_down_the_line + d.bh_inside_out
+    end                                                         as drives_to_opp_bh,
+    case when ph.hand = oh.hand
+         then d.fh_crosscourt + d.fh_inside_in + d.bh_down_the_line + d.bh_inside_out
+         when ph.hand <> oh.hand
+         then d.fh_inside_out + d.fh_down_the_line + d.bh_crosscourt + d.bh_inside_in
+    end                                                         as drives_to_opp_fh,
+    d.fh_down_middle + d.bh_down_middle                         as drives_to_middle,
+    -- The n for the three counts above. NULL on the same rows they are (a
+    -- player-match with only one wing's direction rows), so a sum of the
+    -- numerator and a sum of this skip the same matches.
+    case when ph.hand is not null and oh.hand is not null
+         then d.fh_directed + d.bh_directed
+    end                                                         as drives_wing_directed,
+
     s.first_serves, s.first_serves_in, s.first_serves_directed,
     s.deuce_wide, s.deuce_body, s.deuce_t, s.ad_wide, s.ad_body, s.ad_t,
 
@@ -243,3 +271,8 @@ join matches m           using (match_id)
 left join directions d   on d.match_id = st.match_id and d.player_name = st.player_name
 left join serves s       on s.match_id = st.match_id and s.player_name = st.player_name
 left join point_counts p on p.match_id = st.match_id and p.player_name = st.player_name
+left join {{ ref('int_player_hand') }} ph on ph.player_name = st.player_name
+left join {{ ref('int_player_hand') }} oh on oh.player_name =
+    case when st.player_name = m.player_1_name then m.player_2_name
+         when st.player_name = m.player_2_name then m.player_1_name
+    end

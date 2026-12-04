@@ -248,7 +248,7 @@ Log errors by *class*, not by fix. The fix is local; the class recurs.
 ## Open work
 
 **State:** Increments 0 and 1 complete; Increment 2 in progress. `dbt build`
-106 pass / 1 warn, pytest 55. All marts in `docs/schema.md` §1. Everything on
+112 pass / 1 warn, pytest 63. All marts in `docs/schema.md` §1. Everything on
 `main`, pushed to `github.com/kylezehaoqin/deuce`; CI runs lint, tests and
 `dbt compile` on every push.
 
@@ -274,7 +274,15 @@ resolution, statistics, charts, clarify. T11 (behavioural momentum) is logged,
 untested; it needs the statistics step. dim_players hand is a majority vote;
 is_hand_ambiguous is true only on a tie (D13), hand_agreement shows the share.
 
-**Where we left off (2026-11-25) -- read this first after a context clear.**
+**Where we left off (2026-11-28) -- read this first after a context clear.**
+
+0. *2026-11-28: the two "column description" misses, measured (D15, D16).*
+   direction-02 was refused CORRECTLY: no column held the target wing. Kyle
+   chose tested columns: `to_opp_backhand_rate` (both hands applied) in
+   mart_player_style and mart_matchup, hand moved to `int_player_hand`. Now
+   sql in 6 of 8 runs. pressure-02: descriptions on fct_points added, and v5
+   (rule 4 + "points are ordered") tested -- still refused 0 of 6; v4 kept.
+   Next lever for it is the model (D6 re-run), not more wording.
 
 1. *Routing wording is exhausted as a lever.* v1-v3 (`evals/routing_variants/`,
    results in its README) did not beat v0; all within noise (v0 scored 21-26
@@ -293,8 +301,7 @@ is_hand_ambiguous is true only on a tie (D13), hand_agreement shows the share.
 3. *Session runs Claude Code 2.1.299 as a background daemon session.* `/exit`
    only detaches. Restart: `kill <pid>`, then `claude --resume <session-id>`.
 
-Next, in order: column descriptions (mine, fixes two stable misses); reword
-matchup-01; the `<grounding>` decision (unblocks the answer node and the
+Next, in order: reword matchup-01; the `<grounding>` decision (unblocks the answer node and the
 answer eval); then build the D14 tokenizer -> `fct_shots`.
 
 Decisions waiting for Kyle, in priority order (Claude builds once decided):
@@ -313,9 +320,10 @@ Decisions waiting for Kyle, in priority order (Claude builds once decided):
 
 Mine, queued:
 
-- Column descriptions: only 41% of mart columns have one, and the agent writes
-  SQL from them. direction-02 misroutes because no description says that
-  direction plus handedness gives the target wing.
+- Column descriptions: 42% of mart columns have one (136 of 320), and the
+  agent writes SQL from them. Measured on 2026-11-28: a description did not
+  beat a routing rule (pressure-02), so expect them to help SQL more than
+  routing.
 - The pgvector leg (`emb_player_style`) and the T9 retrodiction eval over
   `mart_matchup` -- see `docs/marts.md`.
 

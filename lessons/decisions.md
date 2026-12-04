@@ -308,3 +308,66 @@ test in SQL).
 measured it: speed didn't separate them, and Rust's real pro was time saved.
 I kept it as a one-off check -- that check already found it drops unknown
 codes silently."
+
+## D15 -- How does the warehouse say which wing a drive went to?
+**Decided by:** Kyle   **Date:** 2026-11-28
+**Question:** direction-02 ("how often do pros aim at the backhand?") was
+refused in every run. The handoff said a column description would fix it.
+Measured: it could not. No mart column held the target wing, so the refusal
+was CORRECT for the schema.
+**Options:** (A) tested columns: per-match counts to the opponent's backhand /
+forehand / middle in `int_player_match_style`, with both hands applied, summed
+into `mart_player_style` and `mart_matchup`; (B) expose the ten tactical
+counts and describe the hand rule, so the agent writes the mapping; (C) wait
+for `fct_shots`, where direction code 1/3 + the receiver's hand gives the wing
+directly.
+**Evidence:** Sackmann's categories are relative to the HITTER; the wing
+depends on both hands. Same hand: FH inside-out + FH down the line + BH
+crosscourt + BH inside-in reach the backhand; opposite hands: the other four.
+18.9% of player-matches are opposite-hand (4,424 of 23,415). Ignoring hand is
+off by 3.7 pp (2020s), 5.5 pp (2010s), 10.6 pp (pre-2010) on those. With the
+rule, opposite-hand pairs (38-44%) agree with same-hand pairs (41-45%); without
+it they drop to 34% -- a weak check that the mapping is right. Hand is known
+for both players in 23,600 of 23,600 player-matches.
+**Chosen:** (A). `to_opp_backhand_rate`, n = `drives_wing_directed`, in both
+marts (mart_matchup gets baseline + delta via the shared macro). The D13
+majority vote moved from `dim_players` to a new `int_player_hand` so an `int_`
+model can read it (`dim_players` diffed identical, 0 rows either way). A test
+asserts the three wings sum to the directed drives; breaking the mapping on
+purpose made it fail on 608 rows. After: direction-02 routed sql in 6 of 8
+runs (1 hybrid, 1 refuse), against 0 of 8 before; the sql runs name the
+win-rate part as unanswerable. Full eval 26, 24 against 25, 25: noise.
+pressure-01 failed 2 of 2 full runs, then passed 2 of 4 alone -- the flaky
+case from 2026-11-23, nothing here touches serves.
+**Rejected:** (B) an 8-term hand-dependent CASE in model-written SQL, untested,
+where one slip costs up to 10.6 pp -- and the same model failed to join two
+columns for pressure-02 the same day; (C) a fixable miss would wait behind the
+tokenizer.
+**Open:** the sum test cannot catch the two four-term sets SWAPPED (both sum
+the same). The geometry is unverified until `fct_shots` exists; then diff it,
+and move these counts off the ShotDirection oracle (the oracle rule). When
+`emb_player_style` is built, pick this rate OR the tactical rates, not both
+(mart_player_style rule 2: one concept, one feature).
+**Say it out loud:** "The note said a description would fix it. I measured
+first: the column didn't exist, so the model was right to refuse. The fix
+needed both players' hands -- ignore them and you're off by up to ten points
+-- so the rule went into tested SQL, not into SQL the model writes."
+
+## D16 -- Does "points are ordered" in routing rule 4 fix pressure-02?
+**Decided by:** Kyle   **Date:** 2026-11-28
+**Evidence:** pressure-02 ("after a long rally, does a player win the next
+point more often?") is answerable: `point_number` is 1..n with no gaps in all
+11,785 matches. Three levers, measured one at a time, two runs each:
+descriptions on `point_number` / `server_won_point` / `rally_length` alone --
+still refused (2 of 2); v5 = v4 + "Points ARE ordered" in rule 4 -- still
+refused (4 of 4 across runs), 26, 26 against v4's 25, 25, which is noise. v5
+changed the REASON ("points are ordered, but the rally outcome needs shot
+data") but not the route: the model does not join `rally_length` with
+`server_won_point`.
+**Chosen:** keep v4. The descriptions stay (true, and cheap).
+**Rejected:** v5 -- a rule with no measured effect only adds length.
+**Open:** pressure-02 may be a model limit, not a prompt one. Test it in the
+D6 re-run before writing more rules.
+**Say it out loud:** "I fixed the description, then the rule, and measured
+each. The model's excuse changed but its answer didn't -- so I stopped
+rewording and kept the text that was there."

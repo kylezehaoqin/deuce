@@ -13,7 +13,7 @@
   {{ return([
     'fh_dominance', 'bh_slice_rate', 'net_rate', 'drop_shot_rate',
     'point_ending_rate', 'fh_inside_out_rate', 'fh_down_the_line_rate',
-    'bh_down_the_line_rate', 'first_serve_t_rate', 'deuce_serve_entropy',
+    'bh_down_the_line_rate', 'to_opp_backhand_rate', 'first_serve_t_rate', 'deuce_serve_entropy',
     'ad_serve_entropy', 'first_serve_in_rate', 'avg_rally_length'
   ]) }}
 {% endmacro %}
@@ -48,6 +48,7 @@
         {{ _style_round("fh_inside_out::numeric / nullif(fh_directed, 0)", rounded) }}            as fh_inside_out_rate,
         {{ _style_round("fh_down_the_line::numeric / nullif(fh_directed, 0)", rounded) }}         as fh_down_the_line_rate,
         {{ _style_round("bh_down_the_line::numeric / nullif(bh_directed, 0)", rounded) }}         as bh_down_the_line_rate,
+        {{ _style_round("drives_to_opp_bh::numeric / nullif(drives_wing_directed, 0)", rounded) }} as to_opp_backhand_rate,
         {{ _style_round("(deuce_t + ad_t)::numeric
                 / nullif(deuce_wide + deuce_body + deuce_t + ad_wide + ad_body + ad_t, 0)", rounded) }}
                                                                                 as first_serve_t_rate,

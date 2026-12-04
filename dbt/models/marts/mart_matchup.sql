@@ -51,6 +51,7 @@
     'drop_shots', 'bh_side_shots', 'point_ending_shots',
     'fh_directed', 'fh_inside_out', 'fh_down_the_line',
     'bh_directed', 'bh_down_the_line',
+    'drives_wing_directed', 'drives_to_opp_bh',
     'first_serves', 'first_serves_in', 'first_serves_directed',
     'deuce_wide', 'deuce_body', 'deuce_t', 'ad_wide', 'ad_body', 'ad_t',
     'points', 'points_won', 'points_rally_scoreable', 'rally_length_sum'
@@ -159,7 +160,7 @@ pair_rates as (
 
     select
         player_name, opponent_name, matches, first_season, last_season, tour, surfaces,
-        shots, fh_directed, bh_directed, first_serves, points, points_rally_scoreable,
+        shots, fh_directed, bh_directed, drives_wing_directed, first_serves, points, points_rally_scoreable,
         deuce_wide + deuce_body + deuce_t + ad_wide + ad_body + ad_t as serves_sided,
         -- Outcome, NOT style: the head-to-head. Points rather than matches,
         -- because retirements make match winners unreliable (fct_games).
@@ -184,6 +185,7 @@ select
     p.shots,
     p.fh_directed,
     p.bh_directed,
+    p.drives_wing_directed,
     p.first_serves,
     p.serves_sided,
     p.points,
