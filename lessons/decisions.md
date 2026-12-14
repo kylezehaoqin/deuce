@@ -371,3 +371,41 @@ D6 re-run before writing more rules.
 **Say it out loud:** "I fixed the description, then the rule, and measured
 each. The model's excuse changed but its answer didn't -- so I stopped
 rewording and kept the text that was there."
+
+## D17 -- How do we stop matchup-01 being refused as "tactical advice"?
+**Decided by:** Kyle   **Date:** 2026-12-04
+**Question:** matchup-01 ("What are {player}'s most predictable patterns, and
+how could an opponent exploit them?") went to sql in 1 of 24 cases. Every
+refusal named the "exploit" clause as tactical advice the data cannot give.
+**Options:** (A) rule 9 in `<routing>` -- advice questions are sql when the
+tables hold the player's patterns -- plus two new held-out advice questions;
+(B) rule 9 alone; (C) reword the question to a measurable decision half ("do
+opponents win more points when {player} uses them?"); (D) neither, leave it
+as a known miss until the answer node exists.
+**Evidence:** history first -- the question was "If I'm about to play X..."
+(a tour-team framing, rejected by D10), then "What are X's most predictable
+patterns?" (fails D10 test 2: no decision follows), then review restored the
+exploit clause. Measured, two runs each: (C) 3 of 8; rule 9 (v6) 8 of 8 alone
+and 8 of 8 in the full eval. Full eval 31, 28 against v4's 25, 25, 26, 24.
+Held-out 6, 6 against 5, 6. The decision half is answerable: `fct_serves` has
+`serve_direction` and `server_won_point`.
+**Chosen:** (A). Rule 9 is in `prompts.py` ROUTING (= `v6.txt`); the
+question keeps its wording. ho-09 (advice the data can support, Medvedev's ad
+serve) and ho-10 (advice it cannot, Zverev's serve speed) were written after
+the rule and never used to tune it; labels set by Claude from D8 rules 9 and
+7, for review. Held-out after: 8 of 10 in both runs; ho-09 sql, ho-10 refuse
+in both, as predicted. `eval_routes.py --heldout` now scores the held-out set.
+**Rejected:** (C) because it is weak (3 of 8) and because it changes the
+instrument, not the agent: users DO ask "how could I exploit X", so a reworded
+eval would hide a real router weakness behind a better score. (B) because a
+rule written from one question can over-reach: without ho-10 nothing tests
+that advice the data cannot support is still refused. (D) because the cause
+was measured and the fix was cheap.
+**Caveat:** the matchup-01 gain is partly by construction -- the rule was
+written after reading its refusal reasons. The held-out pair is the honest
+check, and it is two questions.
+**Say it out loud:** "The easy fix was to reword the eval question until the
+router passed it. That makes the score better and the agent no better, because
+real users ask it the original way. So I fixed the router, then wrote two new
+questions it had never seen -- one it should answer, one it should refuse --
+and it got both right."

@@ -131,6 +131,10 @@ descriptions nor a rule-4 sentence (v5) moved it: 0 of 6. Its reason changed,
 its route did not. Full eval 26, 24: within noise. pressure-01 is flaky
 (2 of 4 alone).
 
+**2026-12-04 (D17):** matchup-01 fixed by routing rule 9, not by rewording
+the question (a reword scored 3 of 8 and would hide a real weakness). Full
+eval 31, 28; held-out 8 of 10, with ho-09 / ho-10 added to test the rule.
+
 ## 7. Beyond text-to-SQL (D11)
 
 Increment 2.5, in order: a verifier (every number is in the rows, the caveat

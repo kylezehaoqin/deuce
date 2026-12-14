@@ -142,7 +142,8 @@ DATA_CONTRACT = UNWRITTEN
 #  refuse, or never pick them yet? Write the decision down either way.
 # ----------------------------------------------------------------------------
 # Decided by Kyle (D8). Rules 2-3 are the literal-part rule; 5 and 6 come from
-# the semantic-01 and "why did X lose" decisions; 4 from direction-03.
+# the semantic-01 and "why did X lose" decisions; 4 from direction-03;
+# 8 from the date-range failure (v4); 9 from matchup-01 (D17).
 ROUTING = """\
 Choose one route for each question. Decide from the schema below: it lists
 everything the data holds.
@@ -172,6 +173,10 @@ Rules:
    in the data. Route refuse.
 8. The data covers charted matches from 1960 to September 2026. A year in
    that range is not the future.
+9. Questions that ask for advice -- how to beat, play against or exploit a
+   player -- are sql when the tables hold that player's patterns. Report the
+   patterns and the points won against them. In `reason`, say the advice must
+   follow from those numbers.
 """
 
 

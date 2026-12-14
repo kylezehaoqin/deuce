@@ -14,6 +14,7 @@ Score one with:
 | v3.txt | rule 8: the data covers 1960 to September 2026, so a year in that range is not the future |
 | v4.txt | v0 + rule 8 only (v1 and v2 dropped: no measurable gain) |
 | v5.txt | v4 + rule 4: "Points ARE ordered: a question about the next or previous POINT is not shot-by-shot." |
+| v6.txt | v4 + rule 9: advice questions (beat / play against / exploit) are sql when the tables hold the patterns |
 
 ## Results (2026-11-25, two runs each, of 37)
 
@@ -45,3 +46,14 @@ cases, not the fix. The descriptions alone did not move it either (2 of 2
 refused). With v5 the reason changed from "points are not ordered" to "points
 are ordered, but the rally outcome needs shot data": the model does not join
 rally_length with server_won_point. Not adopted.
+
+## v6 (2026-12-04, two runs each)
+
+| | v4 | v6 |
+|---|---|---|
+| Full eval, of 37 | 25, 25, 26, 24 | 31, 28 |
+| matchup-01, 4 player fillers | 1 of 24 | 8 of 8 (+ 8 of 8 alone) |
+| Held-out, of 8 | 5, 6 | 6, 6 |
+
+Rewording matchup-01 instead ("do opponents win more points when {player}
+uses them?") scored 3 of 8. v6 adopted into prompts.py ROUTING (D17).

@@ -283,6 +283,9 @@ is_hand_ambiguous is true only on a tie (D13), hand_agreement shows the share.
    sql in 6 of 8 runs. pressure-02: descriptions on fct_points added, and v5
    (rule 4 + "points are ordered") tested -- still refused 0 of 6; v4 kept.
    Next lever for it is the model (D6 re-run), not more wording.
+   2026-12-04 (D17): rule 9 (advice questions are sql when the patterns are
+   in the tables) fixed matchup-01, 1 of 24 -> 8 of 8; full eval 31, 28;
+   held-out 8 of 10 with two new advice questions. `--heldout` scores it.
 
 1. *Routing wording is exhausted as a lever.* v1-v3 (`evals/routing_variants/`,
    results in its README) did not beat v0; all within noise (v0 scored 21-26
@@ -301,7 +304,7 @@ is_hand_ambiguous is true only on a tie (D13), hand_agreement shows the share.
 3. *Session runs Claude Code 2.1.299 as a background daemon session.* `/exit`
    only detaches. Restart: `kill <pid>`, then `claude --resume <session-id>`.
 
-Next, in order: reword matchup-01; the `<grounding>` decision (unblocks the answer node and the
+Next, in order: the D6 model re-run (pressure-02 may be a model limit); the `<grounding>` decision (unblocks the answer node and the
 answer eval); then build the D14 tokenizer -> `fct_shots`.
 
 Decisions waiting for Kyle, in priority order (Claude builds once decided):

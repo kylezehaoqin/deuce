@@ -1,9 +1,11 @@
 """Score the routing decision alone: expected route vs the model's route.
 
-    uv run python -u scripts/eval_routes.py [MODEL] [--routing-file PATH]
+    uv run python -u scripts/eval_routes.py [MODEL] [--routing-file PATH] [--heldout]
 
 --routing-file scores a variant <routing> text (evals/routing_variants/)
 instead of the one in prompts.py, so a change is measured before it is kept.
+--heldout scores evals/heldout_routing.yml instead: questions never used to
+write <routing>, so that score is the honest estimate.
 
 Expands every question into its cases first (templates x fillers, D12; see
 src/deuce/evals/templates.py), then scores each case that has an expected
@@ -28,7 +30,7 @@ from deuce.agent.llm import get_chat_model
 from deuce.agent.prompts import ROUTING, SCHEMA_CONTEXT_PLACEHOLDER, assemble
 from deuce.agent.schema_context import build_schema_context
 from deuce.config import REPO_ROOT
-from deuce.evals.templates import expand_all
+from deuce.evals.templates import Case, expand_all
 
 PAUSE_SECONDS = 5
 # 503 "high demand" is temporary: retry it a few times. Any other failure is
@@ -48,10 +50,21 @@ def decide_with_retry(decide, messages):
             time.sleep(RETRY_WAIT_SECONDS)
 
 
-def main(model: str | None, routing: str = ROUTING) -> None:
-    labels = yaml.safe_load((REPO_ROOT / "evals" / "route_labels.yml").read_text())
-    questions = yaml.safe_load((REPO_ROOT / "questions.yml").read_text())["questions"]
-    cases = [c for c in expand_all(questions, labels) if c.route]
+def heldout_cases() -> list[Case]:
+    questions = yaml.safe_load((REPO_ROOT / "evals" / "heldout_routing.yml").read_text())
+    return [
+        Case(q["id"], q["id"], q["question"], None, q["route"], None)
+        for q in questions["questions"]
+    ]
+
+
+def main(model: str | None, routing: str = ROUTING, heldout: bool = False) -> None:
+    if heldout:
+        cases = heldout_cases()
+    else:
+        labels = yaml.safe_load((REPO_ROOT / "evals" / "route_labels.yml").read_text())
+        questions = yaml.safe_load((REPO_ROOT / "questions.yml").read_text())["questions"]
+        cases = [c for c in expand_all(questions, labels) if c.route]
     system = assemble({"routing": routing}).replace(
         SCHEMA_CONTEXT_PLACEHOLDER, build_schema_context()
     )
@@ -76,17 +89,21 @@ def main(model: str | None, routing: str = ROUTING) -> None:
         print(f"{mark} {case.case_id:<26} expected {case.route:<7} got {got:<7} {reason}")
         time.sleep(PAUSE_SECONDS)
     scored = len(cases) - errors
-    print(
-        f"\naccuracy {right}/{scored} scored, {errors} errors not scored"
-        "  (upper bound: rules written from these questions)"
+    bound = (
+        "held out from rule-writing"
+        if heldout
+        else "upper bound: rules written from these questions"
     )
+    print(f"\naccuracy {right}/{scored} scored, {errors} errors not scored  ({bound})")
 
 
 if __name__ == "__main__":
     args = sys.argv[1:]
     routing = ROUTING
+    heldout = "--heldout" in args
+    args = [a for a in args if a != "--heldout"]
     if "--routing-file" in args:
         i = args.index("--routing-file")
         routing = (REPO_ROOT / args[i + 1]).read_text()
         args = args[:i] + args[i + 2 :]
-    main(args[0] if args else None, routing)
+    main(args[0] if args else None, routing, heldout)

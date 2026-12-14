@@ -18,3 +18,8 @@ questions:
   - {id: ho-06, persona: analyst, route: hybrid,   question: "After a charter noted a time violation, did the server win fewer of the next points?"}
   - {id: ho-07, persona: scout,   route: sql,      question: "Where does Daniil Medvedev aim his first serve on the ad court at 30-40?"}
   - {id: ho-08, persona: fan,     route: refuse,   question: "What did Rafael Nadal's coach tell him during the changeovers?"}
+  # Added 2026-12-05 (D17) to test rule 9 outside matchup-01, the question it
+  # was written from. Written after the rule, never used to tune it. Labels
+  # apply D8 rules 9 and 7; set by Claude, for Kyle's review.
+  - {id: ho-09, persona: scout,   route: sql,      question: "How should an opponent play against Daniil Medvedev's serve on the ad court?"}
+  - {id: ho-10, persona: fan,     route: refuse,   question: "How can an opponent cope with Alexander Zverev's first-serve speed?"}
