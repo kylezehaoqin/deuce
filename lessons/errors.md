@@ -510,3 +510,24 @@ must be set before any query".
 expensive step only hides the expense. Same family as E11 (an index outside
 model config that vanished on rebuild): the guard was real, but it was in the
 wrong place to protect anything.
+
+## E21
+**Symptom:** the grounding check (D19) passed 12 unit tests and a 36-answer
+re-score, then failed 2 of 3 answers on the first end-to-end run. It flagged
+Medvedev's 0.4929 and 14,757 as "not found in the evidence" -- both were in
+the result rows.
+
+**Cause:** psycopg returns Postgres `numeric` as `Decimal`. The check read
+only `int | float` cells, so every rate in the marts was silently skipped.
+The unit tests built rows from Python floats, and the measurement harness had
+written the rows to JSON, which turned every Decimal into a float on the way.
+Neither test ever saw the type the real driver produces.
+
+**Fix:** accept `Decimal` cells, and a test that builds rows the way psycopg
+does. After the fix: 5 of 5 real answers grounded on the first attempt.
+
+**Rule:** **test with the values the real source produces, not the ones a
+fixture or a serialiser hands you.** An `isinstance` filter fails silently:
+a value of the wrong type is not an error, it is just absent. Same family as
+lesson 005's `^[0-9]` regex: when a check "works", ask what it declines to
+look at.

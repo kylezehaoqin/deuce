@@ -450,3 +450,57 @@ measured it. It fixed exactly one question and allowed twenty calls a day. A
 baseline I can run twice an hour beats one I can run twice a week -- so I kept
 the small model and wrote down the one miss that is the model's, not mine."
 
+
+## D19 -- What shape is an answer, and what does the grounding check accept?
+**Decided by:** Kyle   **Date:** 2026-12-16
+**Question:** the answer node needs a fixed shape so every number can be
+traced to its evidence and the answer eval can check it without a judge model.
+**Why it matters (D10):** a writer (job P) needs a claim they can defend in
+public: the number, its n, the exact scope, the weak point stated first, and a
+query anyone can re-run. Each field of the shape is one of those.
+**Options:** (A) free prose with rules -- checkable only by a judge model; (B)
+fields only (claim, numbers, n, filters, caveats), rendered by code; (C) a
+paragraph plus the same fields, with a code check on both. For the check:
+numbers may come from the rows only; rows + SQL; rows + SQL + the queried
+tables' descriptions.
+**Evidence:** 18 answerable sql cases, 2 runs, Flash-Lite, a throwaway answer
+step. Valid fields 36 of 36. Numbers in the paragraph not in the fields: 8,
+none real. A rows-only check raised 13 flags, ALL false alarms: 8 numbers came
+from the SQL (`HAVING count(*) >= 50`, `LIMIT 20`, the bucket label '10+'), 5
+from column descriptions ('under 20 is thin', 'r2 below ~0.3'); 0 invented,
+0 derived by arithmetic. ~8,300 input / ~400 output tokens, 2-3 s an answer.
+**Chosen:** (C), and the check accepts rows + SQL + descriptions of the tables
+the SQL reads.
+**Rejected:** (A) a judge is a second model that can be wrong; (B) stiff text
+a writer must rewrite (samples read side by side); a rows-only check -- 13
+false alarms in 36 answers and nothing real caught, so it would be ignored
+(lesson 004); rows + SQL -- still 5 false alarms, on exactly the thin-sample
+caveats we want stated.
+**What the check cannot see (found by reading):** direction-02 answered "how
+often do pros aim at the backhand" with one thin cell (73% for one player),
+reporting the filter threshold as n; pressure-03 reported a break-back rate of
+exactly 1.0 over 367 cases (looks like an SQL bug, not verified); trap-02
+fell into its level-vs-slope trap 2 of 2; the thin-sample caveat appeared 4 of
+6 times but always generic, never "12 matches". The check proves numbers come
+from the evidence, not that the answer is right: that is the D11 verifier's
+job, and a reason to attach caveats in code (open, `<data_contract>`).
+**Built, and two follow-ups decided by Kyle the same day:** re-scored with
+the repo check (`src/deuce/agent/grounding.py`), the source check flagged 0
+of 36 answers, years included. A separate rule -- every paragraph number must
+also be in the fields -- flagged 16 of 36 CORRECT answers (years, thresholds
+and bucket labels left out of the fields), so it is a WARNING, not a failure.
+On a failed source check the answer goes back ONCE, naming the numbers; a
+second failure ships the answer with a visible warning (`format_answer`).
+Rejected: dropping the drift rule (the eval then cannot rely on the fields);
+keeping it as a failure (44% of correct answers fail); refusing after two
+failures (a reader gets nothing for one bad number); warning with no retry
+(a fixable slip reaches the reader). End to end on Flash-Lite after the E21
+fix: 5 of 5 answers grounded on the first attempt. direction-02 still reports
+its filter threshold as n despite `<grounding>` saying not to.
+**Open:** number formatting (`<style>`); where caveats come from
+(`<data_contract>`); the answer eval (must_state) on the new node.
+**Say it out loud:** "My first grounding check flagged thirteen numbers and
+every one was legitimate -- a threshold from the SQL, a caveat from a column
+description. A check that cries wolf gets ignored, so I widened it to the
+evidence the model actually saw. Then I read the answers and found the real
+failures were ones no number check can catch."

@@ -188,7 +188,29 @@ Rules:
 #  each one: the claim, the number, n, the filter applied, the SQL, the caveat.
 #  A fixed answer shape is what makes grounding scoreable.
 # ----------------------------------------------------------------------------
-GROUNDING = UNWRITTEN
+# Decided by Kyle (D19): a paragraph plus the fields behind it, checked in code
+# (grounding.py). "A threshold is not n" and "state the actual count" come
+# from the measured failures: direction-02 reported its filter as n, and the
+# thin-sample caveat was always generic.
+GROUNDING = """\
+When you answer from a query result, return these fields:
+- claim: the main finding, in one sentence.
+- numbers: every number the paragraph states, written exactly as in the
+  paragraph, with the result column it comes from.
+- n: the sample size behind the main number. A filter threshold is not n.
+- filters: the scope the query used: players, surface, seasons, court side,
+  minimum sample.
+- caveats: the limits a careful reader must know about THIS result. Use the
+  caveats in the descriptions of the tables you queried, only where they
+  apply: era (parse_confidence), thin samples, missing direction. When a
+  sample is thin, state its actual count.
+- paragraph: 2 to 4 sentences for a tennis-literate reader.
+
+Every number must come from the result rows, the SQL, or a description in
+the schema. Do not compute new numbers. Do not use outside knowledge. Code
+checks each number against that evidence, and an answer that fails is sent
+back to you once.
+"""
 
 
 # ----------------------------------------------------------------------------

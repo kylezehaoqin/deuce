@@ -1,8 +1,9 @@
 """The agent graph.
 
-    question -> decide --route=sql--> run_sql --ok--------------> END
-                  ^                      |
-                  +-------error----------+  (at most MAX_ATTEMPTS decisions)
+    question -> decide --route=sql--> run_sql --ok--> answer --grounded--> END
+                  ^                      |               ^    |
+                  +-------error----------+               +----+ unsupported number,
+                  (at most MAX_ATTEMPTS decisions)       (at most MAX_ANSWER_ATTEMPTS)
                 decide --route=refuse|semantic|hybrid--> END  (with `reason`)
 
 ROUTING IS INLINE (D7, lessons/decisions.md). One structured call returns the
@@ -15,8 +16,12 @@ route is still a field, so routing is logged and scored on its own.
 Not built yet, on purpose:
   - SEMANTIC / HYBRID retrieval: pgvector arrives in Increment 3. Those routes
     end with the model's reason.
-  - The ANSWER node: it writes from <grounding> and <style>, which are not
-    decided yet. Until then the graph returns the query result, not prose.
+
+THE ANSWER NODE (D19) writes a paragraph plus the fields behind it, and code
+checks every number against the evidence (grounding.py). A failing answer goes
+back once, naming the unsupported numbers; a second failure ends with the
+answer and its report, and format_answer() shows the warning. Without an
+answer step (answer=None) the graph ends at the rows, as before.
 
 The decision step and the query runner are passed in, so tests run with a
 scripted model and no database.
@@ -24,6 +29,7 @@ scripted model and no database.
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
 from typing import TypedDict
 
@@ -31,12 +37,17 @@ from langchain_core.language_models.chat_models import BaseChatModel
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, Field
 
+from deuce.agent.grounding import Answer, GroundingReport, check_answer
 from deuce.agent.prompts import Route
+from deuce.agent.schema_context import Table
 from deuce.agent.sql_tools import QueryResult, run_sql, strip_fences
 
 # The first decision plus two corrections. A model that misses three times on
 # the same error is not converging; a fourth try spends tokens and latency.
 MAX_ATTEMPTS = 3
+# The first answer plus one correction (D19), mirroring run_sql's retry. Then
+# the answer ships with a visible warning rather than being withheld.
+MAX_ANSWER_ATTEMPTS = 2
 
 
 class AgentStep(BaseModel):
@@ -63,6 +74,9 @@ class AgentState(TypedDict, total=False):
     sql: str
     attempts: int
     result: QueryResult
+    answer: Answer
+    grounding: GroundingReport
+    answer_attempts: int
 
 
 def structured_decider(llm: BaseChatModel) -> Callable[[Messages], AgentStep]:
@@ -70,12 +84,37 @@ def structured_decider(llm: BaseChatModel) -> Callable[[Messages], AgentStep]:
     return llm.with_structured_output(AgentStep).invoke
 
 
+def structured_answerer(llm: BaseChatModel) -> Callable[[Messages], Answer]:
+    """The production answer step: the model, constrained to Answer."""
+    return llm.with_structured_output(Answer).invoke
+
+
+def evidence_message(question: str, result: QueryResult) -> str:
+    """What the answer step is given: the question, the SQL and the rows."""
+    return json.dumps(
+        {
+            "question": question,
+            "sql": result.sql,
+            "columns": result.columns,
+            "rows": [list(r) for r in result.rows],
+            "truncated": result.truncated,
+        },
+        default=str,
+    )
+
+
 def build_graph(
     decide: Callable[[Messages], AgentStep],
     system_prompt: str,
     runner: Callable[[str], QueryResult] = run_sql,
+    answer: Callable[[Messages], Answer] | None = None,
+    tables: list[Table] | None = None,
 ):
-    """Compile the graph. `system_prompt` is the fully rendered prompt."""
+    """Compile the graph. `system_prompt` is the fully rendered prompt.
+
+    `tables` (with descriptions) is the evidence the grounding check may cite
+    besides the rows and the SQL; schema_context.load_agent_models() gives it.
+    """
 
     def decide_node(state: AgentState) -> AgentState:
         messages: Messages = [("system", system_prompt), ("human", state["question"])]
@@ -104,14 +143,44 @@ def build_graph(
         return "run_sql" if state["route"] == Route.SQL else END
 
     def after_run(state: AgentState) -> str:
-        if state["result"].ok or state["attempts"] >= MAX_ATTEMPTS:
+        if state["result"].ok:
+            return "answer" if answer is not None else END
+        return END if state["attempts"] >= MAX_ATTEMPTS else "decide"
+
+    def answer_node(state: AgentState) -> AgentState:
+        messages: Messages = [
+            ("system", system_prompt),
+            ("human", evidence_message(state["question"], state["result"])),
+        ]
+        report = state.get("grounding")
+        if report is not None and not report.ok:
+            messages += [
+                ("ai", state["answer"].model_dump_json()),
+                (
+                    "human",
+                    "These numbers are not in the result rows, the SQL or a "
+                    f"description: {', '.join(report.unsupported)}. Rewrite the "
+                    "answer using only numbers from that evidence.",
+                ),
+            ]
+        out = answer(messages)
+        return {
+            "answer": out,
+            "grounding": check_answer(out, state["result"], tables or []),
+            "answer_attempts": state.get("answer_attempts", 0) + 1,
+        }
+
+    def after_answer(state: AgentState) -> str:
+        if state["grounding"].ok or state["answer_attempts"] >= MAX_ANSWER_ATTEMPTS:
             return END
-        return "decide"
+        return "answer"
 
     graph = StateGraph(AgentState)
     graph.add_node("decide", decide_node)
     graph.add_node("run_sql", execute)
+    graph.add_node("answer", answer_node)
     graph.add_edge(START, "decide")
     graph.add_conditional_edges("decide", after_decide, ["run_sql", END])
-    graph.add_conditional_edges("run_sql", after_run, ["decide", END])
+    graph.add_conditional_edges("run_sql", after_run, ["decide", "answer", END])
+    graph.add_conditional_edges("answer", after_answer, ["answer", END])
     return graph.compile()

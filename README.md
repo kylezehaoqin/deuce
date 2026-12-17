@@ -27,12 +27,14 @@ what this closes.
 | **3** | Eval harness + pgvector similarity + Langfuse tracing | ⚪ |
 | **4** | MCP server exposing the analytics as tools | ⚪ |
 
-**The warehouse is built; the agent is half built.** It routes a question,
-writes SQL, runs it as a read-only role and corrects its own errors -- but it
-does not write answers yet. Everything below was produced by SQL against these
-marts, not by an LLM. Nothing here is claimed until it runs -- `dbt build` runs
-19 models and 88 tests green (one known warning: 305 points whose match is
-missing upstream); `pytest` 55.
+**The warehouse is built; the agent answers, but its answers are not yet
+scored for correctness.** It routes a question, writes SQL, runs it as a
+read-only role, corrects its own errors, and writes an answer whose every
+number is checked in code against the rows, the SQL and the schema (D19).
+Everything below was produced by SQL against these marts, not by an LLM.
+Nothing here is claimed until it runs -- `dbt build` runs 20 models and 93
+tests (one known warning: 305 points whose match is missing upstream);
+`pytest` 81.
 
 ```
  11,819 matches   1,875,132 points   2,577,836 serves   296,286 games   1,739 players
@@ -202,7 +204,7 @@ Then the full warehouse:
 ```bash
 make ingest-points    # 178 MB, ~1.9M points, ~60s
 make ingest-oracles   # Sackmann's aggregations — ground truth for the parser
-make dbt-build        # 19 models, 88 tests
+make dbt-build        # 20 models, 93 tests
 make dagster          # asset graph and run history at :3000
 ```
 
