@@ -286,6 +286,9 @@ is_hand_ambiguous is true only on a tie (D13), hand_agreement shows the share.
    2026-12-04 (D17): rule 9 (advice questions are sql when the patterns are
    in the tables) fixed matchup-01, 1 of 24 -> 8 of 8; full eval 31, 28;
    held-out 8 of 10 with two new advice questions. `--heldout` scores it.
+   2026-12-16 (D18): D6 CLOSED -- Flash-Lite is the baseline. Free full Flash
+   is capped at 20 calls/day; on the 22 cases it scored it differed from
+   Lite only on pressure-02 (Flash 3/3 sql, Lite 0/11): a model-limited miss.
 
 1. *Routing wording is exhausted as a lever.* v1-v3 (`evals/routing_variants/`,
    results in its README) did not beat v0; all within noise (v0 scored 21-26
@@ -304,7 +307,7 @@ is_hand_ambiguous is true only on a tie (D13), hand_agreement shows the share.
 3. *Session runs Claude Code 2.1.299 as a background daemon session.* `/exit`
    only detaches. Restart: `kill <pid>`, then `claude --resume <session-id>`.
 
-Next, in order: the D6 model re-run (pressure-02 may be a model limit); the `<grounding>` decision (unblocks the answer node and the
+Next, in order: the `<grounding>` decision (unblocks the answer node and the
 answer eval); then build the D14 tokenizer -> `fct_shots`.
 
 Decisions waiting for Kyle, in priority order (Claude builds once decided):
@@ -314,8 +317,6 @@ Decisions waiting for Kyle, in priority order (Claude builds once decided):
   a time, two runs each); then `<grounding>` (the answer shape -- unblocks the
   answer node), `<role>`, `<refusal>`, `<style>`, `<data_contract>`.
   `docs/data-trust.md` is the grounding contract.
-- **The D6 baseline model.** Flash failed 9 of 9 calls on 2026-10-14. Re-run
-  `scripts/probe_models.py gemini-3.8-flash`; no score is a baseline until then.
 - **`dbt/models/marts/fct_shots.sql`** -- where the tokenizer lives (Python in
   `ingest/`, SQL in dbt, or the Rust parser as an oracle for one of those).
   Lesson 009. Unblocks the tactical direction mapping, serve+1, T6, T7, and

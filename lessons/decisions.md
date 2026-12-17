@@ -119,6 +119,7 @@ the wrong table). `gemini-3.8-flash`: 0 of 9 calls (503 high demand, then 429).
 `get_chat_model()` is the only place it is named -- so building on Flash-Lite
 loses nothing. **Still open:** the baseline model, decided once Flash can be
 measured on the same questions. No eval score is a baseline before then.
+**Closed 2026-12-16 by D18:** Flash-Lite is the baseline.
 **Say it out loud:** "The free tier gave me one model that answered reliably.
 I built on it, kept the model behind one function, and refused to call any
 score a baseline until I could compare it with the stronger model."
@@ -409,3 +410,43 @@ router passed it. That makes the score better and the agent no better, because
 real users ask it the original way. So I fixed the router, then wrote two new
 questions it had never seen -- one it should answer, one it should refuse --
 and it got both right."
+
+## D18 -- Which model is the eval baseline? (closes D6)
+**Decided by:** Kyle   **Date:** 2026-12-16
+**Question:** D6 left the baseline open until full Gemini Flash could be
+measured. Can it be, on the free tier, and is it worth the cost?
+**Evidence:** one real routing call per Google text model on the free key
+(pressure-02, the full prompt): full-Flash models that answered --
+`gemini-3-flash-preview` (6-14 s), `gemini-3.5-flash` (51-73 s),
+`gemini-flash-latest` (1 of 6 attempts) -- all routed pressure-02 to sql, 3 of
+3 on repeat calls. Every Lite or small model refused it (5 of 5 models; Flash-
+Lite 0 of 6 earlier). `gemini-3.8-flash` failed 0 of 15 across two dates; Pro
+and Omni models have no free quota (429, limit 0); the 2.5 models are retired
+(404). Then the comparison itself: `gemini-3-flash-preview` scored 19 of 22
+cases before hitting its FREE CAP OF 20 REQUESTS A DAY -- its only misses were
+the 3 absent-player cases Flash-Lite also misses (no name resolution). A full
+comparison (full eval + held-out, twice) is ~94 calls: 5 days at 20 a day.
+Also measured: OpenRouter's free models (50 calls/day, needs a key) and Groq
+(8,000 tokens/min, under one call a minute at our ~7,500-token prompt);
+GitHub Models was retired 2026-07-30; Cerebras now has no free tier.
+**Options:** (A) Flash-Lite as the baseline, and record pressure-02 as a
+model limit; (B) Flash-preview as the baseline; (C) Flash-Lite daily, a
+Flash run spread over days at each milestone; (D) keep D6 open ~5 days to
+finish the Flash run.
+**Chosen:** (A). `LLM_MODEL` stays `gemini-3.5-flash-lite`. pressure-02 is a
+known MODEL-limited miss (Flash 3 of 3 sql, Lite 0 of 11): reported as such,
+not fixed with more prompt text. Re-check with a stronger model before any
+release, not on every change. The OpenRouter path written for this probe was
+dropped unused.
+**Rejected:** (B) every prompt change would wait two days for one run, and a
+preview can be retired (the 2.5 models already 404); (C) two scores to keep
+apart in every report, for no decision that needs them yet; (D) the partial
+run already answers the question that mattered -- Flash differs from Lite on
+pressure-02, not elsewhere in what was scored.
+**Caveat:** 22 scored cases on Flash, not 37, and no held-out score. "Flash
+fixes only pressure-02" is what the partial run shows, not a measured total.
+**Say it out loud:** "I wanted the stronger model as my baseline, so I
+measured it. It fixed exactly one question and allowed twenty calls a day. A
+baseline I can run twice an hour beats one I can run twice a week -- so I kept
+the small model and wrote down the one miss that is the model's, not mine."
+

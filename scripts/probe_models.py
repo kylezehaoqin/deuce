@@ -32,7 +32,7 @@ DEFAULT_MODELS = [
     "gemini-pro-latest",
     "gemini-2.5-flash",
 ]
-QUESTION_IDS = ["serve-01", "serve-03", "rally-01"]
+QUESTION_IDS = ["serve-02", "serve-03", "rally-01"]  # serve-01 merged into pressure-01
 PLAYER = "Carlos Alcaraz"
 PAUSE_SECONDS = 6  # stay well under free-tier requests-per-minute limits
 

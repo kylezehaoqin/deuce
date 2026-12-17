@@ -135,6 +135,10 @@ its route did not. Full eval 26, 24: within noise. pressure-01 is flaky
 the question (a reword scored 3 of 8 and would hide a real weakness). Full
 eval 31, 28; held-out 8 of 10, with ho-09 / ho-10 added to test the rule.
 
+**2026-12-16 (D18):** Flash-Lite is the baseline. pressure-02 is a
+model-limited miss: free full Flash routes it to sql (3 of 3), Lite never
+does (0 of 11). Free Flash allows 20 calls a day, too few to iterate on.
+
 ## 7. Beyond text-to-SQL (D11)
 
 Increment 2.5, in order: a verifier (every number is in the rows, the caveat
