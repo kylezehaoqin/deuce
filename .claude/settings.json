@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && uv run --quiet python scripts/doc_drift.py",
+            "timeout": 60,
+            "statusMessage": "Checking the docs for stale numbers"
+          }
+        ]
+      }
+    ]
+  }
+}

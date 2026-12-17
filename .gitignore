@@ -43,3 +43,6 @@ tmp*/
 .DS_Store
 .idea/
 .vscode/
+
+# Stop-hook memory (scripts/doc_drift.py): the last drift it reported.
+.claude/doc-drift-state

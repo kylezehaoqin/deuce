@@ -64,6 +64,11 @@ Two honesty rules on top:
     make lint test         ruff + pytest
     uv run deuce prompt [--summary]  SYSTEM_PROMPT draft, section sizes, unwritten sections
 
+A **Stop hook** (`.claude/settings.json` -> `scripts/doc_drift.py`) compares
+the pytest count, dbt model/test counts and the latest D/E ids with README.md
+and CLAUDE.md. On drift it blocks once: update the stale docs, then brief Kyle
+in 3-5 lines. Retros: `docs/retro/` (public, GRAI) and `/0-retro-*.md` (private).
+
 Ad-hoc SQL: `docker compose exec -T postgres psql -U tennis -d tennis -c "…"`
 (Postgres down -> `make up`). Every dbt model -- stg_, int_ and marts -- lives in
 schema `analytics_analytics`. One model plus downstream:
@@ -248,7 +253,7 @@ Log errors by *class*, not by fix. The fix is local; the class recurs.
 ## Open work
 
 **State:** Increments 0 and 1 complete; Increment 2 in progress. `dbt build`
-112 pass / 1 warn, pytest 63. All marts in `docs/schema.md` §1. Everything on
+112 pass / 1 warn, pytest 81. All marts in `docs/schema.md` §1. Everything on
 `main`, pushed to `github.com/kylezehaoqin/deuce`; CI runs lint, tests and
 `dbt compile` on every push.
 
@@ -258,7 +263,8 @@ Log errors by *class*, not by fix. The fix is local; the class recurs.
 error, max 3) -> `sql_tools.py` (sqlglot one-statement check; runs as
 `deuce_agent` with a server-side cursor, 200-row cap, E20). The role
 (`sql/005_agent_role.sql`) can SELECT the marts only, read-only, 10 s.
-Not built: the answer node (needs `<grounding>`, `<style>`) and retrieval for
+Then the answer node (D19: paragraph + fields, every number checked by
+`grounding.py`, one retry, then a warning). Not built: retrieval for
 `semantic`/`hybrid` (Increment 3).
 
 **Evals:** read `docs/evals.md` first -- the target audience (D10), the five
@@ -289,6 +295,11 @@ is_hand_ambiguous is true only on a tie (D13), hand_agreement shows the share.
    2026-12-16 (D18): D6 CLOSED -- Flash-Lite is the baseline. Free full Flash
    is capped at 20 calls/day; on the 22 cases it scored it differed from
    Lite only on pressure-02 (Flash 3/3 sql, Lite 0/11): a model-limited miss.
+   2026-12-16 (D19): `<grounding>` written. An answer is a paragraph + fields
+   (claim, numbers, n, filters, caveats); `grounding.py` checks every number
+   against rows + SQL + the queried tables' descriptions; a failure retries
+   once, then ships with a warning. The answer node is in graph.py
+   (`answer=`, `tables=`). E21: psycopg's Decimal was invisible to the check.
 
 1. *Routing wording is exhausted as a lever.* v1-v3 (`evals/routing_variants/`,
    results in its README) did not beat v0; all within noise (v0 scored 21-26
@@ -307,15 +318,15 @@ is_hand_ambiguous is true only on a tie (D13), hand_agreement shows the share.
 3. *Session runs Claude Code 2.1.299 as a background daemon session.* `/exit`
    only detaches. Restart: `kill <pid>`, then `claude --resume <session-id>`.
 
-Next, in order: the `<grounding>` decision (unblocks the answer node and the
-answer eval); then build the D14 tokenizer -> `fct_shots`.
+Next, in order: the answer eval (must_state, on the new node); `<style>`
+(number formatting) and `<data_contract>` (where caveats come from); then
+build the D14 tokenizer -> `fct_shots`.
 
 Decisions waiting for Kyle, in priority order (Claude builds once decided):
 
-- **The SYSTEM_PROMPT sections** (`src/deuce/agent/prompts.py`). `<routing>` is
-  written (D8). Next: fix its over-refusal (rewording within D8, one change at
-  a time, two runs each); then `<grounding>` (the answer shape -- unblocks the
-  answer node), `<role>`, `<refusal>`, `<style>`, `<data_contract>`.
+- **The SYSTEM_PROMPT sections** (`src/deuce/agent/prompts.py`). `<routing>`
+  (D8, D17) and `<grounding>` (D19) are written. Next: `<style>`,
+  `<data_contract>`, `<role>`, `<refusal>`.
   `docs/data-trust.md` is the grounding contract.
 - **`dbt/models/marts/fct_shots.sql`** -- where the tokenizer lives (Python in
   `ingest/`, SQL in dbt, or the Rust parser as an oracle for one of those).
